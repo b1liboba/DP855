@@ -20,9 +20,12 @@ concurrency:
 jobs:
   deploy:
     # GitHub Pages on the free plan needs a public repository: while this one is private, skip the job
-    # instead of failing (and of spending macOS minutes). Remove this line if the plan allows private Pages.
+    # instead of failing. Remove this line if the plan allows private Pages.
     if: ${{ !github.event.repository.private }}
-    runs-on: macos-latest            # Apple Silicon (arm64): the tests and codesign need macOS
+    # Linux on purpose: the suite and the build need only POSIX tools, and macOS arm64 runners can sit
+    # in the queue until GitHub cancels the job ("not acquired by Runner"), which left a fix unpublished.
+    # The Apple signature of pages/tconctl is checked on macOS by the tests workflow.
+    runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -39,7 +42,7 @@ jobs:
           test -s _staging/bundle.tar.gz
           test -s _staging/tconctl
           ! grep -q '__BUNDLE_SHA256__' _staging/index.html
-          codesign -v _staging/tconctl
+          test "$(sha256sum _staging/tconctl | cut -d' ' -f1)" = "$(tr -d ' \r\n' < src/data/tconctl.sha256)"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _staging
