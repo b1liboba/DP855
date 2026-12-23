@@ -5,8 +5,9 @@ MacBook built-in panels. It brings up a **virgin panel** (new, not-yet-personali
 Mac's native one: the panel serial taken from the Mac itself + firmware matching the Mac's SoC +
 vendor matching the physical glass, with the OTP burn — in one command, without installing anything.
 
-It runs right on the Mac being repaired (regular macOS **or** recoveryOS) and puts nothing on disk: all code
-and assets arrive over the network into a temp directory and are removed on exit.
+It runs right on the Mac being repaired and puts nothing on disk: all code and assets arrive over the
+network into a temp directory and are removed on exit. For the run, System Integrity Protection on that Mac
+has to be [turned off](#turn-off-system-integrity-protection-for-the-run); it goes back on afterwards.
 
 > ⚠️ **Purpose and responsibility.** This tool is for the **legitimate repair of your own hardware**
 > (replacing a failed panel). The OTP burn is **irreversible**. All risk is on the operator. The
@@ -62,15 +63,18 @@ After binding all of this is gone.
 
 Check these first: once the glue bridge is wiped off, a MacBook Air panel stays dark until it is bound.
 
-1. **Your Mac is in the table** in [Which vendors exist for which Mac](#which-vendors-exist-for-which-mac),
+1. **System Integrity Protection is off** on this Mac
+   ([how](#turn-off-system-integrity-protection-for-the-run)). It is switched in recoveryOS, so do it
+   first, while the Mac still shows a picture. With it on, the tool cannot start at all.
+2. **Your Mac is in the table** in [Which vendors exist for which Mac](#which-vendors-exist-for-which-mac),
    and the vendor of your panel is listed for it. If it is not listed, do not use the panel on this Mac:
    put it into a model where it is (a BOE panel for MacBook Pro 14" goes into M3 or newer).
-2. **The panel is new.** Ask the seller. A panel taken off another Mac is already bound and does not need
+3. **The panel is new.** Ask the seller. A panel taken off another Mac is already bound and does not need
    this tool: it is paired through Apple's own diagnostics on a current macOS.
-3. **You know the vendor of the glass** ([How to tell the vendor](#how-to-tell-the-vendor)). You will have
+4. **You know the vendor of the glass** ([How to tell the vendor](#how-to-tell-the-vendor)). You will have
    to confirm it on the card, and the glass is easier to look at before the Mac is assembled.
-4. **The glue bridge is removed** (next section).
-5. **For the run itself:** the charger is connected, no VPN; on a MacBook Air the lid stays open, and M4 and
+5. **The glue bridge is removed** ([section below](#before-you-install-a-new-panel-remove-the-glue-bridge)).
+6. **For the run itself:** the charger is connected, no VPN; on a MacBook Air the lid stays open, and M4 and
    M5 need an external monitor.
 
 Good to know:
@@ -78,6 +82,38 @@ Good to know:
 - The serial number written into the panel is that of the Mac's original panel; the tool reads it from
   the Mac.
 - A bound panel can be moved to another Mac later, but it cannot be bound again.
+
+## Turn off System Integrity Protection for the run
+
+The tool talks to the display controller through `tconctl`, Apple's own service utility. It is signed by
+Apple, but it is not part of the installed macOS, and with System Integrity Protection (SIP) enabled macOS
+does not let it start: on Apple Silicon a system utility runs only if the installed system lists it. No
+copy of `tconctl` gets past this, and recoveryOS with default settings refuses it too. So SIP has to be
+off while you bind the panel, and can go back on right after.
+
+**Turn it off:**
+
+1. Shut the Mac down. Press and hold the power button until "Loading startup options" appears, choose
+   **Options**, then **Continue**.
+2. In the menu bar open **Utilities → Terminal** and run:
+
+   ```sh
+   csrutil disable
+   ```
+
+   Answer `y` and enter an administrator's name and password when asked.
+3. Restart into macOS and run the tool.
+
+**Turn it back on** once the panel is bound: start up in recoveryOS the same way and run
+
+```sh
+csrutil enable
+```
+
+then open **Utilities → Startup Security Utility** and make sure **Full Security** is selected.
+
+If SIP is still on, the tool stops before the full-screen panel and says so (see
+["macOS refused to start Apple's tconctl"](#macos-refused-to-start-apples-tconctl)).
 
 ## Before you install a new panel: remove the glue bridge
 
@@ -148,6 +184,8 @@ Interface language is English by default; Russian via `--lang ru` or **SPACE** o
 
 ### Requirements
 - Apple Silicon Mac (macOS 11+), regular system or recoveryOS.
+- **System Integrity Protection turned off** for the run
+  ([how](#turn-off-system-integrity-protection-for-the-run)).
 - A connected **charger** (power loss during the burn = brick).
 - **MacBook Air M2 to M5:** the lid kept open while the tool works; **M4 and M5** also need an external
   monitor (see [After the bridge is removed](#after-the-bridge-is-removed-getting-a-picture-macbook-air)).
@@ -209,6 +247,19 @@ without restarting; the panel takes over as the Mac's own only after a restart.
 
 The panel is already bound. This cannot be undone or repeated, and this tool has nothing to do here: press
 `ESC`. A used panel like this is paired through Apple's own diagnostics on a current macOS.
+
+### "macOS refused to start Apple's tconctl"
+
+```
+  [!] macOS refused to start Apple's tconctl (killed at launch). This is not a panel fault:
+      the panel was never asked. ...
+
+[FAIL] tconctl cannot start on this Mac (see above).
+```
+
+This appears in the terminal before the full-screen panel opens. System Integrity Protection is enabled, so
+macOS does not run `tconctl`; the panel has not been touched. Turn SIP off for the run:
+[Turn off System Integrity Protection for the run](#turn-off-system-integrity-protection-for-the-run).
 
 ### "Panel is not responding"
 
