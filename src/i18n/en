@@ -1,0 +1,58 @@
+_name	English
+lang.other	РУССКИЙ
+ap.err.fused	This panel is already personalized.\nThis tool only handles new (virgin) panels. Nothing was changed.
+rn.done	done
+m.eta	~%ss left
+m.lang.na	language '%s' not available, using English
+m.lang.utf	terminal is not UTF-8, using English
+dash.title	DP855 PANEL BIND
+lbl.status	Network
+lbl.panel	Panel
+lbl.model	Model
+lbl.serial	Serial
+lbl.macos	macOS
+lbl.battery	Battery
+lbl.charger	Charger
+val.online	ONLINE
+val.on	ON
+val.off	OFF
+step.of	STEP %s OF %s
+warn.lid	DO NOT CLOSE THE LID
+warn.keys	DO NOT TOUCH ANY KEYS OR TRACKPAD
+warn.dark	SCREEN MAY GO DARK FOR A FEW SECONDS
+flow.prepare	PREPARING DATA
+flow.write	WRITING PANEL
+flow.finalize	FINALIZING
+chk.wait	CHECKING PANEL
+warn.title	!!! WARNING !!!
+warn.l1	Do not disconnect the charger or close the lid
+warn.l2	Do not touch the keyboard or trackpad
+warn.l3	Do not turn off or restart the Mac
+warn.l4	The screen may go dark for a few seconds
+warn.l5	You assume all risks - takes about 5 minutes
+sel.vendor	PANEL VENDOR - verify by glass traces / TCON code
+sel.hint	keys 1 2 3 or left/right arrows
+key.start	ENTER - START
+key.exit	ESC - EXIT
+key.lang	SPACE - LANGUAGE (%s)
+rdy.msg	PANEL BINDING COMPLETE - REBOOT YOUR MAC
+rdy.key	ENTER - REBOOT
+val.virgin	VIRGIN
+val.fused	FUSED
+err.title	ERROR
+err.noalive	Panel is not responding (not a live virgin panel)
+err.engine	Operation failed - details are printed on exit
+err.tail	last lines of the tool's output (copy them if you report this)
+warn.nocharger	CONNECT THE CHARGER TO START
+dry.done1	DRY RUN COMPLETE
+dry.done2	No changes were made to the panel
+lbl.vendor	Vendor
+err.noreboot1	DO NOT REBOOT OR CLOSE THE LID - THE PANEL IS NOT FINISHED
+err.noreboot2	KEEP THE CHARGER CONNECTED AND RUN THE TOOL AGAIN NOW
+lbl.total	TOTAL PROGRESS
+err.small	resize window to 80x24 or larger
+err.fuse	Unexpected fuse state %s - cannot continue
+err.at.prepare	Failed while preparing data:
+err.at.write	Failed while writing the panel:
+err.at.finalize	Failed while finalizing:
+legal.line	(c) 2026 b1liboba - GPL-3.0-or-later - NO WARRANTY - see --license

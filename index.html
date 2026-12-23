@@ -1,0 +1,68 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# DP855 flasher — loader (POSIX sh). Served as index.html from GitHub Pages / your own domain.
+# Does the MINIMUM: downloads our code bundle, verifies SHA-256, unpacks into a temp dir, runs the
+# runner and cleans up after itself. All work with the third-party file (tconctl) is inside the runner.
+#
+#   curl -fsSL https://<owner>.github.io/DP855 | sh
+#   (local debug:  curl -fsSL http://<ip>:8000 | APP_BASE_URL=http://<ip>:8000 sh )
+#
+# IMPORTANT: no exec (else the trap would not clean tmp); uses </dev/tty with a fallback branch; -f/-L/https on curl.
+main() {
+  set -eu
+
+  [ "$(uname -s)" = Darwin ] || { echo "macOS only (Apple Silicon)." >&2; exit 1; }
+  [ "$(uname -m)" = arm64 ]  || { echo "Apple Silicon (arm64) only." >&2; exit 1; }
+
+  # Distribution base: defaults to the owner's public repo; overridden by APP_BASE_URL (local debug).
+  BASE="${APP_BASE_URL:-https://b1liboba.github.io/DP855}"
+  BUNDLE="bundle.tar.gz"
+  BUNDLE_SHA256="__BUNDLE_SHA256__"   # pin; build.sh stamps it in at build time
+
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/dp855.XXXXXX")" || { echo "mktemp failed." >&2; exit 1; }
+  # rev7#1: do NOT delete the bundle out from under a live engine (same hazard as run.sh). The engine
+  # writes its pid here; while that process is alive, keep its scripts. '|| _ep=""' is required under
+  # set -e (a missing pidfile must not abort the trap).
+  export TCON_ENGINE_PIDFILE="$tmp/.engine.pid"
+  cleanup(){
+    _ep=$(cat "$TCON_ENGINE_PIDFILE" 2>/dev/null) || _ep=""
+    # rev8: give a cancelled engine up to 3s to exit before deciding it is alive (same as run.sh)
+    _i=0; while [ -n "$_ep" ] && kill -0 "$_ep" 2>/dev/null && [ "$_i" -lt 15 ]; do sleep 0.2; _i=$((_i+1)); done
+    if [ -n "$_ep" ] && kill -0 "$_ep" 2>/dev/null; then return 0; fi
+    rm -rf "$tmp"
+  }
+  trap cleanup EXIT INT TERM
+
+  echo "DP855: downloading the bundle from $BASE …" >&2
+  curl -fsSL "$BASE/$BUNDLE" -o "$tmp/$BUNDLE" \
+    || { echo "Could not download $BASE/$BUNDLE (network/VPN/proxy?)." >&2; exit 1; }
+
+  # SHA-256: shasum (regular macOS) or sha256sum (recovery). Mismatch = refuse (do not "fix" by removing the check).
+  # The "is the SHA stamped in" detector is by the value shape (64 hex), NOT by comparing to the placeholder.
+  if printf '%s' "$BUNDLE_SHA256" | grep -qE '^[0-9a-f]{64}$'; then
+    got=""
+    if command -v shasum >/dev/null 2>&1; then got="$(shasum -a 256 "$tmp/$BUNDLE" | awk '{print $1}')"
+    elif command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$tmp/$BUNDLE" | awk '{print $1}')"
+    else echo "No shasum/sha256sum — cannot verify the bundle." >&2; exit 1; fi
+    [ "$got" = "$BUNDLE_SHA256" ] || { echo "bundle SHA-256 mismatch — refusing." >&2; exit 1; }
+  else
+    echo "bundle SHA-256 not stamped in — refusing (rebuild via build.sh; a raw repo index must not run)." >&2
+    exit 1
+  fi
+
+  tar -xzf "$tmp/$BUNDLE" -C "$tmp" || { echo "Could not unpack the bundle." >&2; exit 1; }
+  [ -f "$tmp/run.sh" ] || { echo "no run.sh in the bundle." >&2; exit 1; }
+
+  export APP_BASE_URL="$BASE"   # for the runner — to fetch tconctl from the same source (profile A)
+  echo "DP855: starting…" >&2
+  # NOT exec. tty for interactive prompts; a fallback branch for environments with no terminal (self-checks).
+  if ( : </dev/tty ) 2>/dev/null; then
+    bash "$tmp/run.sh" "$@" </dev/tty
+  else
+    bash "$tmp/run.sh" "$@"
+  fi
+}
+main "$@"

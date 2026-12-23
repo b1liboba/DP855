@@ -1,0 +1,11 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# fake sw_vers — report a macOS version/name. FAKE_OSVER (default 14.0).
+case "$1" in
+  -productVersion) echo "${FAKE_OSVER:-14.0}";;
+  -productName)    echo macOS;;
+  *)               echo macOS;;
+esac

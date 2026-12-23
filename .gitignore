@@ -1,0 +1,21 @@
+# .gitignore for the public DP855 repository (applies once this directory becomes its own repo).
+
+# Build artifacts (produced by build.sh) — go to GitHub Pages, not into the tree.
+/_staging/
+*.tar.gz
+
+# The third-party Apple binary — published next to index.html on Pages. The only copy kept in the tree
+# is pages/tconctl (the file the Pages workflow publishes); its SHA-256 is pinned in src/data/tconctl.sha256.
+tconctl
+!/pages/tconctl
+
+# Firmware bodies — pulled from the public IPSW (Range), not stored.
+*.bin
+*.BIN
+
+.DS_Store
+**/.DS_Store
+
+# never commit engine run logs (chip-id/ticket/image of a test Mac)
+src/logs/
+logs/

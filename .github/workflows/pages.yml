@@ -1,0 +1,47 @@
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# Publishes the tool to GitHub Pages on every push to main: runs the tests, builds the loader and the
+# bundle, and uploads them together with pages/tconctl. One-time setup in the repository settings:
+# Pages -> Source -> GitHub Actions.
+name: pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # GitHub Pages on the free plan needs a public repository: while this one is private, skip the job
+    # instead of failing (and of spending macOS minutes). Remove this line if the plan allows private Pages.
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest            # Apple Silicon (arm64): the tests and codesign need macOS
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: make test
+        run: make test
+      - name: build
+        run: sh build.sh
+      - name: check what will be published
+        run: |
+          ls -l _staging
+          test -s _staging/index.html
+          test -s _staging/bundle.tar.gz
+          test -s _staging/tconctl
+          ! grep -q '__BUNDLE_SHA256__' _staging/index.html
+          codesign -v _staging/tconctl
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _staging
+      - id: deployment
+        uses: actions/deploy-pages@v5

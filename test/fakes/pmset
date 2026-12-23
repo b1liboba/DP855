@@ -1,0 +1,7 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# fake pmset — report power source. FAKE_POWER (default "AC Power"; set "Battery Power" to test the AC gate).
+echo "Now drawing from '${FAKE_POWER:-AC Power}'"

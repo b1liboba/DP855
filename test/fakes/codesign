@@ -1,0 +1,21 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# fake codesign — emulate signature verification for the tconctl gate.
+#   FAKE_CODESIGN=apple  (default) -> valid, Identifier=com.apple.tconctl, flags none
+#   FAKE_CODESIGN=adhoc          -> valid structurally but ad-hoc flag (must be REJECTED by the gate)
+#   FAKE_CODESIGN=invalid        -> -v fails (rc 1)
+echo "codesign $*" >>"${FAKE_LOG:-/dev/null}"
+mode="${FAKE_CODESIGN:-apple}"
+case " $* " in
+  *" -v "*|*" --verify "*) [ "$mode" = invalid ] && exit 1; exit 0;;
+esac
+# -d / -dvvv : signing info goes to stderr
+if [ "$mode" = adhoc ]; then
+  printf 'Identifier=com.apple.tconctl\nflags=0x2(adhoc)\n' >&2
+else
+  printf 'Identifier=com.apple.tconctl\nflags=0x0(none)\n' >&2
+fi
+exit 0

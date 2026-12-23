@@ -1,0 +1,45 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# fake curl — covers the calls the flasher makes, deterministically and offline.
+#   * HEAD to gs.apple.com (TSS route probe): emits "Server: Apple" unless FAKE_NET=0.
+#   * GET -o <file> of $FAKE_SERVE_URL: copies $FAKE_SERVE_FILE to the -o target (local "download").
+#   * anything else: fails like a network error (exit 22/7).
+echo "curl $*" >>"${FAKE_LOG:-/dev/null}"
+
+url=""; out=""; head=0; prev=""
+for a in "$@"; do
+  case "$a" in
+    -I|--head) head=1;;
+    https://*|http://*) url="$a";;
+  esac
+  [ "$prev" = "-o" ] && out="$a"
+  prev="$a"
+done
+
+case "$url" in
+  *gs.apple.com*)
+    [ "${FAKE_NET:-1}" = 1 ] || exit 7
+    printf 'HTTP/1.1 401 Unauthorized\r\nServer: Apple\r\n\r\n'
+    exit 0;;
+esac
+
+if [ -n "$out" ] && [ -n "${FAKE_SERVE_FILE:-}" ] && [ "$url" = "${FAKE_SERVE_URL:-}" ]; then
+  cp "$FAKE_SERVE_FILE" "$out"; exit 0
+fi
+
+# resolve_ipsw reference-liveness HEAD on the Apple CDN (FAKE_REF_LIVE, default 1)
+case "$url" in *updates.cdn-apple.com*)
+  if [ "$head" = 1 ]; then
+    [ "${FAKE_REF_LIVE:-1}" = 1 ] && { printf 'HTTP/1.1 206 Partial Content\r\n'; exit 0; }
+    exit 22
+  fi;;
+esac
+# resolve_ipsw catalog GET from mesu (FAKE_CATALOG_FILE -> served; FAKE_CATALOG_DOWN=1 -> net error)
+case "$url" in *mesu.apple.com*)
+  if [ -n "$out" ] && [ -n "${FAKE_CATALOG_FILE:-}" ]; then cp "$FAKE_CATALOG_FILE" "$out"; exit 0; fi
+  [ "${FAKE_CATALOG_DOWN:-0}" = 1 ] && exit 7;;
+esac
+exit 22

@@ -1,0 +1,20 @@
+DP855 Panel Bind
+Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY. See LICENSE.
+
+Additional terms under section 7 of the GNU GPL version 3:
+
+  7(b) Attribution. The line
+           DP855 Panel Bind - original work by Vladislav Chuenko (b1liboba) (https://github.com/b1liboba/DP855)
+       must be preserved, unmodified, in this file and in the Appropriate Legal Notices displayed
+       by this program and by any work based on it.
+  7(c) Origin. Modified versions must be marked as changed and must not be presented as the
+       original work.
+  7(e) Name. This license grants no right to use the name "DP855 Panel Bind" for modified
+       versions, except to state their origin.
+
+Not part of this program and not covered by this license: Apple's `tconctl` utility and the
+firmware images fetched from Apple. They belong to Apple Inc.

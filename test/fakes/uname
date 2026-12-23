@@ -1,0 +1,12 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# fake uname — report a configurable arch/OS so non-macOS / non-arm64 gates can be tested.
+# FAKE_ARCH (default arm64), FAKE_OS (default Darwin).
+case "$1" in
+  -m) echo "${FAKE_ARCH:-arm64}";;
+  -s) echo "${FAKE_OS:-Darwin}";;
+  *)  echo "${FAKE_OS:-Darwin}";;
+esac

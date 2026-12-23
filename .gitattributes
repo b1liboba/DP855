@@ -1,0 +1,5 @@
+# The flasher runs under /bin/sh in recoveryOS, which breaks on CRLF line endings.
+# Force LF for every text file in the repo AND on checkout, on any OS.
+* text=auto eol=lf
+# The Apple-signed binary published to Pages: never touch its bytes.
+pages/tconctl binary

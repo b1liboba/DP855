@@ -1,0 +1,10 @@
+#!/bin/sh
+# DP855 Panel Bind
+# Copyright (C) 2026 Vladislav Chuenko (b1liboba)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional terms under GPLv3 section 7 apply - see the NOTICE file.
+# fake sysctl — report hw.model for resolve_ipsw / ipsw_url_for_this_mac. FAKE_MODEL (default Mac14,7).
+case "$*" in
+  *hw.model*) echo "${FAKE_MODEL:-Mac14,7}";;
+  *)          exit 1;;
+esac
