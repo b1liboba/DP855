@@ -146,6 +146,38 @@ fi
 RUNTC="$TC"; if ! [ -x "$TC" ] || [ "$MODE" = P ]; then cp "$TC" "$WORK/tconctl.run" 2>/dev/null && chmod +x "$WORK/tconctl.run" && RUNTC="$WORK/tconctl.run"; fi
 note "tconctl ready: $TC ($(sha256 "$TC" | cut -c1-16)…)"
 
+# rev17: a valid Apple signature is not enough - the binary must actually START on this Mac.
+#  - rc 137 (SIGKILL at launch): macOS refuses it. tconctl is signed with a platform identifier, and on
+#    Apple Silicon such a binary runs only if the installed system lists it in its trust cache. tconctl
+#    ships in the restore image, not in macOS, so it is never listed and starts only with that check off
+#    (System Integrity Protection disabled). Kernel log: "binary has platform identifier but is not in
+#    the trustcache". No version of tconctl gets past this, a copy from the same macOS build included.
+#  - any other signal (dyld abort): this copy needs system functions this macOS does not have, e.g. the
+#    one built for macOS 27 on macOS 14 ("Symbol not found: _IOAVDisplayMemoryRead64").
+# Both used to surface only later, in the interface, as "Panel is not responding". Only a death by signal
+# counts; an ordinary exit code, failing or not, means the binary started. The trailing `exit` keeps bash
+# from exec'ing the probe in place, so its "Killed: 9" notice goes to the sub-shell's /dev/null.
+( "$RUNTC" -h >/dev/null 2>"$WORK/tconctl.start"; exit $? ) 2>/dev/null; _trc=$?
+_twhy=$(grep -m1 . "$WORK/tconctl.start" 2>/dev/null | sed -E 's/^dyld\[[0-9]+\]: *//'); rm -f "$WORK/tconctl.start"
+case "$_trc" in 130|143) exit "$_trc";; esac          # the user interrupted the probe
+if [ "$_trc" -gt 128 ]; then
+  if [ "$_trc" = 137 ]; then
+    note "[!] macOS refused to start Apple's tconctl (killed at launch). This is not a panel fault:"
+    note "    the panel was never asked. tconctl is not part of the installed macOS, and with System"
+    note "    Integrity Protection enabled the system does not run it."
+    note "    now: $(csrutil status 2>/dev/null || echo 'csrutil status unavailable')"
+    note "    To bind a panel: start up in recoveryOS (hold the power button -> Options -> Utilities ->"
+    note "    Terminal), run:  csrutil disable   then restart into macOS and run this tool again."
+    note "    Afterwards turn it back on the same way:  csrutil enable"
+  else
+    note "[!] this copy of Apple's tconctl cannot start on macOS $(sw_vers -productVersion 2>/dev/null || echo '?') (signal $((_trc-128)))."
+    [ -n "$_twhy" ] && note "    $_twhy"
+    note "    It was built for a different macOS version. This is not a panel fault: the panel was never asked."
+  fi
+  [ -n "$INSTALL" ] || die "tconctl cannot start on this Mac (see above)."
+  note "[warn] preparing the stick anyway - it can be used on another Mac"
+fi
+
 # ---------- --install: prepare a portable stick (offline-except-TSS) ----------
 if [ -n "$INSTALL" ]; then
   say "preparing portable stick: $INSTALL"
