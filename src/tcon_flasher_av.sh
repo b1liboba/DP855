@@ -137,7 +137,9 @@ BB=$(awk -v x="$CURX" '$1==x{print $4;exit}' "$SELF/data/apmap.txt"); [ -n "$BB_
 VENDOR=$(awk -v d="$DEVID" '$1==d{print toupper($3)}' "$SELF/data/devbrand.txt"|head -1); [ -n "$VENDOR_OV" ] && VENDOR="$VENDOR_OV"
 echo "  pre-load device-id=$DEVID -> $CURX -> bb=$BB, vendor=$VENDOR"
 # panel model @0x3000 (on a virgin/pre-flashed panel this may be from the PRE-FLASH, not the physical glass!)
-MODEL=""; AV rdnvm 0x3000 24 "$WORK/model.bin" >/dev/null 2>&1 && MODEL=$(strings -n 3 "$WORK/model.bin" 2>/dev/null | head -1)
+# rev17: no `strings` here - on a Mac without the developer tools /usr/bin/strings is a stub that pops up
+# "install the command line developer tools" in the middle of the write. tr + awk are stock everywhere.
+MODEL=""; AV rdnvm 0x3000 24 "$WORK/model.bin" >/dev/null 2>&1 && MODEL=$(LC_ALL=C tr -c '[:print:]' '\n' <"$WORK/model.bin" 2>/dev/null | awk 'length($0)>=3{print; exit}')
 [ -n "$MODEL" ] && echo "  model@0x3000: '$MODEL'"
 if [ -z "$VENDOR_OV" ]; then
   echo "  !!! VERIFY THE BRAND: '$VENDOR' was derived ONLY from the pre-load device-id ($DEVID) [+model@0x3000]."

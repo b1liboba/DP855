@@ -36,3 +36,13 @@ assert_eq "i18n: no unused keys" "" "$unused"
 # i18n: every rendered line fits the 72-column full-screen frame (BW=72); \n splits a multi-line value (rev9)
 long=$(perl -CSD -F'\t' -lane 'next unless defined $F[1]; for my $l (split /\\n/, $F[1]){ print "$ARGV:$F[0]" if length($l) > 72 }' "$SRC"/i18n/en "$SRC"/i18n/ru)
 assert_eq "i18n: every line fits the 72-column frame" "" "$long"
+
+# rev17: the bundle must run on a clean Mac. These commands exist in /usr/bin only as stubs until the
+# command line developer tools are installed: calling one pops up an "install the tools" dialog (seen in
+# the field for `strings`, in the middle of a write) and returns nothing. Only a command position counts
+# (line start, or after | ; & ( ` then do else); comment lines and calls guarded by `xcode-select -p` do not.
+stubs=$(perl -ne '
+  next if /^\s*#/ or /xcode-select -p/;
+  print "$ARGV:$.\n" if /(?:^|[|;&(`]|\bthen|\bdo|\belse)\s*(?:strings|nm|otool|lipo|vtool|objdump|python3?|xcrun|git|make|clang|gcc|cc|strip|install_name_tool|dsymutil|lldb|swift)\s+\S/;
+  close ARGV if eof;' "$SRC"/*.sh "$ROOT/index.html" | sed 's|.*/||' | tr '\n' ' ')
+assert_eq "no developer-tool commands in the bundle" "" "$stubs"
