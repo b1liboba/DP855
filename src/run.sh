@@ -147,11 +147,15 @@ RUNTC="$TC"; if ! [ -x "$TC" ] || [ "$MODE" = P ]; then cp "$TC" "$WORK/tconctl.
 note "tconctl ready: $TC ($(sha256 "$TC" | cut -c1-16)…)"
 
 # rev17: a valid Apple signature is not enough - the binary must actually START on this Mac.
-#  - rc 137 (SIGKILL at launch): macOS refuses it. tconctl is signed with a platform identifier, and on
-#    Apple Silicon such a binary runs only if the installed system lists it in its trust cache. tconctl
-#    ships in the restore image, not in macOS, so it is never listed and starts only with that check off
-#    (System Integrity Protection disabled). Kernel log: "binary has platform identifier but is not in
-#    the trustcache". No version of tconctl gets past this, a copy from the same macOS build included.
+#  - rc 137 (SIGKILL at launch): the regular system refuses it. tconctl is signed with a platform
+#    identifier, and the installed macOS runs such a binary only if it lists it in its trust cache; tconctl
+#    ships in the restore image, not in macOS (kernel log: "binary has platform identifier but is not in
+#    the trustcache"). In the regular system no version gets past this while System Integrity Protection
+#    is on, a copy from the same macOS build included. recoveryOS is different: it starts tconctl with
+#    SIP on and Full Security (rev18: checked on M1, M1 Pro and M2 Macs, recoveryOS 26.7.3 to 27.2.1, with
+#    three tconctl versions), so the tool is meant to be run from recoveryOS. A Mac with M5 is reported to
+#    refuse it in recoveryOS too (Mac17,2): there the way out is SIP off, and the message below says so.
+#    With SIP off the regular system starts it (two binds done that way: Mac14,9 / 14.5, Mac17,2 / 27.2.1).
 #  - any other signal (dyld abort): this copy needs system functions this macOS does not have, e.g. the
 #    one built for macOS 27 on macOS 14 ("Symbol not found: _IOAVDisplayMemoryRead64").
 # Both used to surface only later, in the interface, as "Panel is not responding". Only a death by signal
@@ -160,15 +164,27 @@ note "tconctl ready: $TC ($(sha256 "$TC" | cut -c1-16)…)"
 ( "$RUNTC" -h >/dev/null 2>"$WORK/tconctl.start"; exit $? ) 2>/dev/null; _trc=$?
 _twhy=$(grep -m1 . "$WORK/tconctl.start" 2>/dev/null | sed -E 's/^dyld\[[0-9]+\]: *//'); rm -f "$WORK/tconctl.start"
 case "$_trc" in 130|143) exit "$_trc";; esac          # the user interrupted the probe
-if [ "$_trc" -gt 128 ]; then
-  if [ "$_trc" = 137 ]; then
-    note "[!] macOS refused to start Apple's tconctl (killed at launch). This is not a panel fault:"
-    note "    the panel was never asked. tconctl is not part of the installed macOS, and with System"
-    note "    Integrity Protection enabled the system does not run it."
+if [ "$_trc" = 137 ] && [ -n "$INSTALL" ]; then
+  # preparing a stick is normal in a system that will not start tconctl: say so in a line, not as a failure
+  note "[note] tconctl does not start in this system while System Integrity Protection is on."
+  note "       That is fine for preparing the stick. Use the stick from recoveryOS, or turn SIP"
+  note "       off and it will work from macOS as well."
+elif [ "$_trc" -gt 128 ]; then
+  if [ "$_trc" = 137 ] && [ "$(sysctl -n hw.osenvironment 2>/dev/null)" = recoveryos ]; then
+    note "[!] this recoveryOS refused to start Apple's tconctl (killed at launch). This is not a panel"
+    note "    fault: the panel was never asked."
     note "    now: $(csrutil status 2>/dev/null || echo 'csrutil status unavailable')"
-    note "    To bind a panel: start up in recoveryOS (hold the power button -> Options -> Utilities ->"
-    note "    Terminal), run:  csrutil disable   then restart into macOS and run this tool again."
-    note "    Afterwards turn it back on the same way:  csrutil enable"
+    note "    Turn System Integrity Protection off right here:  csrutil disable"
+    note "    then restart and run this tool again, in macOS or in recoveryOS."
+    note "    Afterwards, in recoveryOS:  csrutil enable"
+  elif [ "$_trc" = 137 ]; then
+    note "[!] macOS refused to start Apple's tconctl (killed at launch). This is not a panel fault:"
+    note "    the panel was never asked. tconctl is not part of the installed macOS, and the regular"
+    note "    system does not run it while System Integrity Protection is on."
+    note "    now: $(csrutil status 2>/dev/null || echo 'csrutil status unavailable')"
+    note "    Run this tool from recoveryOS - nothing has to be changed there: shut the Mac down, hold"
+    note "    the power button -> Options, join Wi-Fi, open Utilities -> Terminal, run the same command."
+    note "    (On a Mac with M5 recoveryOS refuses it too; the tool will then say what to do.)"
   else
     note "[!] this copy of Apple's tconctl cannot start on macOS $(sw_vers -productVersion 2>/dev/null || echo '?') (signal $((_trc-128)))."
     [ -n "$_twhy" ] && note "    $_twhy"

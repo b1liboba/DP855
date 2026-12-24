@@ -6,5 +6,6 @@
 # fake sysctl — report hw.model for resolve_ipsw / ipsw_url_for_this_mac. FAKE_MODEL (default Mac14,7).
 case "$*" in
   *hw.model*) echo "${FAKE_MODEL:-Mac14,7}";;
+  *hw.osenvironment*) echo "${FAKE_OSENV:-}";;    # "recoveryos" in recoveryOS, empty in the regular system
   *)          exit 1;;
 esac
