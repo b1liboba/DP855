@@ -6,8 +6,8 @@ Mac's native one: the panel serial taken from the Mac itself + firmware matching
 vendor matching the physical glass, with the OTP burn — in one command, without installing anything.
 
 It runs right on the Mac being repaired and puts nothing on disk: all code and assets arrive over the
-network into a temp directory and are removed on exit. For the run, System Integrity Protection on that Mac
-has to be [turned off](#turn-off-system-integrity-protection-for-the-run); it goes back on afterwards.
+network into a temp directory and are removed on exit. It is run from recoveryOS, with nothing
+switched off; a Mac with M5 needs one extra step ([Where to run it](#where-to-run-it)).
 
 > ⚠️ **Purpose and responsibility.** This tool is for the **legitimate repair of your own hardware**
 > (replacing a failed panel). The OTP burn is **irreversible**. All risk is on the operator. The
@@ -63,9 +63,8 @@ After binding all of this is gone.
 
 Check these first: once the glue bridge is wiped off, a MacBook Air panel stays dark until it is bound.
 
-1. **System Integrity Protection is off** on this Mac
-   ([how](#turn-off-system-integrity-protection-for-the-run)). It is switched in recoveryOS, so do it
-   first, while the Mac still shows a picture. With it on, the tool cannot start at all.
+1. **You will run it from recoveryOS** ([Where to run it](#where-to-run-it)): nothing has to be switched
+   off. A Mac with M5 is the exception: there System Integrity Protection is turned off first.
 2. **Your Mac is in the table** in [Which vendors exist for which Mac](#which-vendors-exist-for-which-mac),
    and the vendor of your panel is listed for it. If it is not listed, do not use the panel on this Mac:
    put it into a model where it is (a BOE panel for MacBook Pro 14" goes into M3 or newer).
@@ -83,36 +82,45 @@ Good to know:
   the Mac.
 - A bound panel can be moved to another Mac later, but it cannot be bound again.
 
-## Turn off System Integrity Protection for the run
+## Where to run it
 
 The tool talks to the display controller through `tconctl`, Apple's own service utility. It is signed by
-Apple, but it is not part of the installed macOS, and with System Integrity Protection (SIP) enabled macOS
-does not let it start: on Apple Silicon a system utility runs only if the installed system lists it. No
-copy of `tconctl` gets past this, and recoveryOS with default settings refuses it too. So SIP has to be
-off while you bind the panel, and can go back on right after.
+Apple, but it is not part of the installed macOS, and the regular system does not let it start while System
+Integrity Protection (SIP) is on. recoveryOS does, with nothing changed. So the tool is run from recoveryOS.
 
-**Turn it off:**
+### M1 to M4: run it from recoveryOS
 
 1. Shut the Mac down. Press and hold the power button until "Loading startup options" appears, choose
    **Options**, then **Continue**.
-2. In the menu bar open **Utilities → Terminal** and run:
+2. Join Wi-Fi (the icon at the right of the menu bar).
+3. In the menu bar open **Utilities → Terminal** and run the command from [Run](#run-no-install).
+
+Nothing is switched off, so there is nothing to restore afterwards.
+
+### M5: turn SIP off first
+
+On a Mac with M5, recoveryOS refuses `tconctl` as well, so SIP has to be off for the run:
+
+1. Start up in recoveryOS as above, open **Utilities → Terminal** and run:
 
    ```sh
    csrutil disable
    ```
 
    Answer `y` and enter an administrator's name and password when asked.
-3. Restart into macOS and run the tool.
+2. Restart and run the tool, in macOS or in recoveryOS.
+3. Once the panel is bound, start up in recoveryOS again and run
 
-**Turn it back on** once the panel is bound: start up in recoveryOS the same way and run
+   ```sh
+   csrutil enable
+   ```
 
-```sh
-csrutil enable
-```
+   then open **Utilities → Startup Security Utility** and check which mode is selected. Full Security can
+   only be restored while the installed macOS is the current one; on an older macOS it stays reduced until
+   the system is updated.
 
-then open **Utilities → Startup Security Utility** and make sure **Full Security** is selected.
-
-If SIP is still on, the tool stops before the full-screen panel and says so (see
+You do not have to work out which case is yours. If `tconctl` cannot start, the tool stops before the
+full-screen panel and says what to do next (see
 ["macOS refused to start Apple's tconctl"](#macos-refused-to-start-apples-tconctl)).
 
 ## Before you install a new panel: remove the glue bridge
@@ -161,6 +169,8 @@ there is glue, remove it the same way.
 
 ## Run (no install)
 
+In Terminal, in recoveryOS or in macOS ([Where to run it](#where-to-run-it)):
+
 ```sh
 curl -fsSL https://b1liboba.github.io/DP855 | sh
 ```
@@ -183,9 +193,8 @@ Every screen is shown in [What you will see](#what-you-will-see).
 Interface language is English by default; Russian via `--lang ru` or **SPACE** on any screen.
 
 ### Requirements
-- Apple Silicon Mac (macOS 11+), regular system or recoveryOS.
-- **System Integrity Protection turned off** for the run
-  ([how](#turn-off-system-integrity-protection-for-the-run)).
+- Apple Silicon Mac (macOS 11+): **recoveryOS**, or macOS with System Integrity Protection turned off; on a
+  Mac with M5 it has to be off in either ([Where to run it](#where-to-run-it)).
 - A connected **charger** (power loss during the burn = brick).
 - **MacBook Air M2 to M5:** the lid kept open while the tool works; **M4 and M5** also need an external
   monitor (see [After the bridge is removed](#after-the-bridge-is-removed-getting-a-picture-macbook-air)).
@@ -257,9 +266,11 @@ The panel is already bound. This cannot be undone or repeated, and this tool has
 [FAIL] tconctl cannot start on this Mac (see above).
 ```
 
-This appears in the terminal before the full-screen panel opens. System Integrity Protection is enabled, so
-macOS does not run `tconctl`; the panel has not been touched. Turn SIP off for the run:
-[Turn off System Integrity Protection for the run](#turn-off-system-integrity-protection-for-the-run).
+This appears in the terminal before the full-screen panel opens. The panel has not been touched: you ran
+the tool in the regular system with System Integrity Protection on. Run it from recoveryOS instead.
+
+If the same appears in recoveryOS ("this recoveryOS refused to start Apple's tconctl"), the Mac is an M5:
+turn SIP off first. Both are described in [Where to run it](#where-to-run-it).
 
 ### "Panel is not responding"
 
