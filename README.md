@@ -472,7 +472,7 @@ DP855/
   test/               self-contained test suite (make test) + fakes/
   MANUAL_CHECKLIST.md  manual hardware/recoveryOS checks (not automatable)
   docs/img/           screenshots and photos for this README
-  .github/workflows/  ci.yml runs make test on macOS arm64; pages.yml publishes to GitHub Pages
+  .github/workflows/  pages.yml runs make test, then publishes to GitHub Pages
 ```
 
 ## Tests
@@ -480,8 +480,9 @@ DP855/
 ```sh
 make test     # self-contained: no secrets, no network, no hardware
 ```
-See `MANUAL_CHECKLIST.md` for the hardware/recoveryOS checks that cannot be automated. CI runs
-`make test` on macOS arm64 for every change (`.github/workflows/ci.yml`).
+See `MANUAL_CHECKLIST.md` for the hardware/recoveryOS checks that cannot be automated. `make test`
+also runs on every push to `main`, before publishing (`.github/workflows/pages.yml`): if it fails,
+nothing is published.
 
 ## Publishing (for the maintainer)
 

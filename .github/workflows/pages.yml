@@ -24,7 +24,8 @@ jobs:
     if: ${{ !github.event.repository.private }}
     # Linux on purpose: the suite and the build need only POSIX tools, and macOS arm64 runners can sit
     # in the queue until GitHub cancels the job ("not acquired by Runner"), which left a fix unpublished.
-    # The Apple signature of pages/tconctl is checked on macOS by the tests workflow.
+    # The Apple signature of pages/tconctl is not checked here: the tool itself verifies it with codesign
+    # on every Mac before each run, and the file is pinned by SHA-256.
     runs-on: ubuntu-latest
     environment:
       name: github-pages
